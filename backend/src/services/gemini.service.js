@@ -50,6 +50,9 @@ async function callGemini(prompt, generationConfig) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    // Sin tope, una llamada colgada dejaría la petición (y su entrada "en
+    // vuelo" de la caché) esperando para siempre. Se observó en pruebas.
+    signal: AbortSignal.timeout(60_000),
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt + SPANISH_SPELLING_REMINDER }] }],
       ...(generationConfig ? { generationConfig } : {}),

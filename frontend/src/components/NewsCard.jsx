@@ -17,29 +17,38 @@ import { timeAgo } from "../utils/format.js";
 // de verdad: todas las tarjetas del mosaico ocupaban 1 sola columna).
 export function NewsCard({ article, onOpen, size = "normal", variants }) {
   const ago = timeAgo(article.publishedAt);
-  const isLarge = size === "hero" || size === "wide";
+  const Heading = size === "hero" || size === "wide" ? "h2" : "h3";
   // Algunas cabeceras protegen sus imágenes contra hotlinking (403 al
   // cargarlas desde otro dominio) — en vez de dejar el icono roto del
   // navegador, ocultamos la imagen y la tarjeta cae a su diseño sin foto.
   const [imgBroken, setImgBroken] = useState(false);
 
   return (
-    <motion.article
-      className={`news-card news-card-${size}`}
-      variants={variants}
-      onClick={() => onOpen(article)}
-      whileHover={{ y: -2 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
-    >
+    // El clic lo recibe un <button> real dentro del titular (estirado con
+    // CSS a toda la tarjeta): así la tarjeta se abre también con teclado
+    // (Tab + Enter) y el lector de pantalla la anuncia como botón con el
+    // titular como nombre. Antes era un <article onClick>, inalcanzable
+    // sin ratón.
+    <motion.article className={`news-card news-card-${size}`} variants={variants}>
       {article.image && !imgBroken && (
-        <img src={article.image} alt="" loading="lazy" onError={() => setImgBroken(true)} />
+        <img
+          src={article.image}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgBroken(true)}
+        />
       )}
       <div className="news-card-body">
         <span className="byline">
-          {article.source}
+          <span className="byline-source">{article.source}</span>
           {ago ? ` · ${ago}` : ""}
         </span>
-        {isLarge ? <h2>{article.title}</h2> : <h3>{article.title}</h3>}
+        <Heading>
+          <button type="button" className="news-card-link" onClick={() => onOpen(article)}>
+            {article.title}
+          </button>
+        </Heading>
         <p>{article.description}</p>
       </div>
     </motion.article>

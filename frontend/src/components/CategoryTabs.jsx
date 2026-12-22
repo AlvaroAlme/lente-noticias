@@ -1,5 +1,6 @@
+import { useId, useState } from "react";
 import { motion } from "framer-motion";
-import { Star } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { CATEGORY_ICONS } from "../config/categoryIcons.js";
 
 // Declarado FUERA de CategoryTabs a propósito: si viviera dentro (como
@@ -8,13 +9,18 @@ import { CATEGORY_ICONS } from "../config/categoryIcons.js";
 // pestaña en cada clic — perdiendo, entre otras cosas, la animación del
 // indicador deslizante (layoutId) que depende de que el elemento
 // persista entre renders.
-function Tab({ catKey, label, active, onSelect }) {
+function Tab({ catKey, label, active, onSelect, isFavorite }) {
   const Icon = CATEGORY_ICONS[catKey];
   const isActive = catKey === active;
   return (
-    <button className={isActive ? "tab tab-active" : "tab"} onClick={() => onSelect(catKey)}>
-      {Icon && <Icon size={14} strokeWidth={2.25} aria-hidden="true" />}
+    <button
+      className={isActive ? "tab tab-active" : "tab"}
+      aria-pressed={isActive}
+      onClick={() => onSelect(catKey)}
+    >
+      {Icon && <Icon size={15} strokeWidth={2.25} aria-hidden="true" />}
       {label}
+      {isFavorite && <span className="tab-fav-dot" aria-label="(favorita)" />}
       {/* Indicador compartido: framer-motion anima su posición/tamaño
           entre pestañas usando layoutId, en vez de aparecer/desaparecer
           de golpe cada vez que cambia la categoría activa. */}
@@ -29,9 +35,14 @@ function Tab({ catKey, label, active, onSelect }) {
   );
 }
 
+// Todas las secciones en UNA fila con scroll horizontal (antes eran dos
+// filas con una estrella junto a cada pestaña). Los favoritos se eligen
+// en un panel aparte ("Personalizar"), con casillas accesibles.
 // "general" es la portada por defecto: no tiene sentido marcarla como
-// favorita (ya es el punto de partida), así que no lleva estrella.
+// favorita (ya es el punto de partida), así que no aparece en el panel.
 export function CategoryTabs({ categories, active, onSelect, favorites, onToggleFavorite }) {
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const panelId = useId();
   const general = categories.find((c) => c.key === "general");
   const rest = categories.filter((c) => c.key !== "general");
 
@@ -43,39 +54,53 @@ export function CategoryTabs({ categories, active, onSelect, favorites, onToggle
   ];
 
   return (
-    <nav className="category-tabs">
-      {favorites.size > 0 && (
-        <div className="tab-group">
-          <Tab catKey="foryou" label="Tu enfoque" active={active} onSelect={onSelect} />
+    <>
+      <nav className="category-nav" aria-label="Secciones">
+        <div className="category-tabs">
+          {favorites.size > 0 && <Tab catKey="foryou" label="Tu enfoque" active={active} onSelect={onSelect} />}
+          {general && <Tab catKey={general.key} label={general.label} active={active} onSelect={onSelect} />}
+          <Tab catKey="periodicos" label="Periódicos" active={active} onSelect={onSelect} />
+          {ordered.map((cat) => (
+            <Tab
+              key={cat.key}
+              catKey={cat.key}
+              label={cat.label}
+              active={active}
+              onSelect={onSelect}
+              isFavorite={favorites.has(cat.key)}
+            />
+          ))}
         </div>
+        <button
+          className="personalize-btn"
+          aria-expanded={prefsOpen}
+          aria-controls={panelId}
+          onClick={() => setPrefsOpen((open) => !open)}
+        >
+          <SlidersHorizontal size={16} strokeWidth={2.25} aria-hidden="true" />
+          <span className="personalize-label">Personalizar</span>
+          <span className="visually-hidden">secciones favoritas</span>
+        </button>
+      </nav>
+
+      {prefsOpen && (
+        <fieldset className="prefs-panel" id={panelId}>
+          <legend className="visually-hidden">Secciones favoritas</legend>
+          <p>Elige tus temas: aparecerán juntos en «Tu enfoque» y primero en el menú.</p>
+          <div className="prefs-chips">
+            {rest.map((cat) => (
+              <label className="prefs-chip" key={cat.key}>
+                <input
+                  type="checkbox"
+                  checked={favorites.has(cat.key)}
+                  onChange={() => onToggleFavorite(cat.key)}
+                />
+                {cat.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       )}
-
-      {general && (
-        <div className="tab-group">
-          <Tab catKey={general.key} label={general.label} active={active} onSelect={onSelect} />
-        </div>
-      )}
-
-      <div className="tab-group">
-        <Tab catKey="periodicos" label="Periódicos" active={active} onSelect={onSelect} />
-      </div>
-
-      {ordered.map((cat) => (
-        <div className="tab-group" key={cat.key}>
-          <Tab catKey={cat.key} label={cat.label} active={active} onSelect={onSelect} />
-          <button
-            className={favorites.has(cat.key) ? "star-btn star-btn-active" : "star-btn"}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleFavorite(cat.key);
-            }}
-            aria-label={favorites.has(cat.key) ? `Quitar ${cat.label} de favoritos` : `Añadir ${cat.label} a favoritos`}
-            title={favorites.has(cat.key) ? "Quitar de favoritos" : "Añadir a favoritos"}
-          >
-            <Star size={14} strokeWidth={2.25} fill={favorites.has(cat.key) ? "currentColor" : "none"} />
-          </button>
-        </div>
-      ))}
-    </nav>
+    </>
   );
 }

@@ -6,13 +6,27 @@ import { Article } from "./pages/Article.jsx";
 import { Search } from "./pages/Search.jsx";
 import { SearchBar } from "./components/SearchBar.jsx";
 
+// "martes, 22 de diciembre de 2026" -> "Martes, 22 de diciembre de 2026".
+// Solo la primera letra en mayúscula: text-transform: capitalize ponía
+// "De Diciembre De", incorrecto en castellano.
 function formatToday() {
-  return new Date().toLocaleDateString("es-ES", {
+  const text = new Date().toLocaleDateString("es-ES", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
   });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// Marca de Lente: un anillo (la lente) con un brillo en el color de acento.
+function LenteMark() {
+  return (
+    <svg className="masthead-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" strokeWidth="3" />
+      <path d="M9.5 13a7 7 0 0 1 5-5" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export default function App() {
@@ -47,14 +61,16 @@ export default function App() {
         <header className="masthead">
           <div className="masthead-inner">
             <Link to="/" className="masthead-brand" onClick={() => setHomeKey((k) => k + 1)}>
-              <span className="masthead-mark" aria-hidden="true" />
-              <div>
-                <h1 className="masthead-title">Lente</h1>
-                <p className="masthead-tagline">Para ver las noticias con más nitidez</p>
-              </div>
+              <LenteMark />
+              {/* span, no h1: cada página ya tiene su propio h1 (titular
+                  del artículo, búsqueda...). */}
+              <span>
+                <span className="masthead-title">Lente</span>
+                <span className="masthead-tagline">Para ver las noticias con más nitidez</span>
+              </span>
             </Link>
             <SearchBar />
-            <time className="masthead-date">{today}</time>
+            <time className="masthead-date" dateTime={new Date().toISOString().slice(0, 10)}>{today}</time>
           </div>
         </header>
         <main>

@@ -47,39 +47,51 @@ export function Article() {
         <ArrowLeft size={14} strokeWidth={2.25} /> Volver a portada
       </Link>
 
-      {article.image && <img className="article-hero" src={article.image} alt="" />}
-      <span className="byline">
-        {article.source}
-        {ago ? ` · ${ago}` : ""}
-      </span>
-      <h1>{article.title}</h1>
-      <p className="article-description">{article.description}</p>
+      {/* Dos columnas: la noticia a la izquierda y, a la derecha, todo lo
+          que ayuda a leerla con criterio (sesgo, otros medios,
+          verificaciones). En pantallas estrechas se apilan. */}
+      <div className="article-layout">
+        <article>
+          <span className="byline">
+            <span className="byline-source">{article.source}</span>
+            {ago ? ` · ${ago}` : ""}
+          </span>
+          <h1>{article.title}</h1>
+          <p className="article-description">{article.description}</p>
 
-      {article.category === "health" && <HealthDisclaimer />}
+          {article.image && (
+            <img className="article-hero" src={article.image} alt="" referrerPolicy="no-referrer" />
+          )}
 
-      <ArticleSummary text={fullText} />
+          {article.category === "health" && <HealthDisclaimer />}
 
-      <a href={article.url} target="_blank" rel="noreferrer" className="original-link">
-        Leer noticia completa en {article.source} <ArrowUpRight size={14} strokeWidth={2.5} />
-      </a>
+          <ArticleSummary text={fullText} />
 
-      <section>
-        <h2><Sparkles size={18} strokeWidth={2.25} aria-hidden="true" /> Lectura crítica</h2>
-        <p className="section-hint">Explicación sencilla y análisis de tono/sesgo generados por IA (Gemini)</p>
-        <AIPanel text={fullText} />
-      </section>
+          <a href={article.url} target="_blank" rel="noreferrer" className="original-link">
+            Leer noticia completa en {article.source} <ArrowUpRight size={16} strokeWidth={2.5} aria-hidden="true" />
+          </a>
+        </article>
 
-      <section>
-        <h2><Newspaper size={18} strokeWidth={2.25} aria-hidden="true" /> Contraste con otros medios</h2>
-        <p className="section-hint">Cobertura de la misma noticia encontrada en otras cabeceras</p>
-        <SourceComparison title={article.title} />
-      </section>
+        <aside aria-label="Lectura crítica">
+          <section>
+            <h2><Sparkles size={18} strokeWidth={2.25} aria-hidden="true" /> Lectura crítica</h2>
+            <p className="section-hint">Explicación sencilla y análisis de tono y sesgo generados por IA (Gemini)</p>
+            <AIPanel text={fullText} />
+          </section>
 
-      <section>
-        <h2><ShieldCheck size={18} strokeWidth={2.25} aria-hidden="true" /> Fact-checking</h2>
-        <p className="section-hint">Verificaciones publicadas por fact-checkers profesionales</p>
-        <FactCheckPanel query={article.title} />
-      </section>
+          <section>
+            <h2><Newspaper size={18} strokeWidth={2.25} aria-hidden="true" /> Cómo lo cuentan otros</h2>
+            <p className="section-hint">La misma noticia en otras cabeceras</p>
+            <SourceComparison title={article.title} />
+          </section>
+
+          <section>
+            <h2><ShieldCheck size={18} strokeWidth={2.25} aria-hidden="true" /> Verificaciones</h2>
+            <p className="section-hint">Publicadas por fact-checkers profesionales</p>
+            <FactCheckPanel query={article.title} />
+          </section>
+        </aside>
+      </div>
     </motion.div>
   );
 }

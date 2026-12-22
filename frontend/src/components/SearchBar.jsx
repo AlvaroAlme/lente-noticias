@@ -24,9 +24,10 @@ export function SearchBar() {
 
   return (
     <form className="search-bar" onSubmit={handleSubmit} role="search">
-      <Search size={15} strokeWidth={2.25} className="search-bar-icon" aria-hidden="true" />
+      <Search size={16} strokeWidth={2.25} className="search-bar-icon" aria-hidden="true" />
       <input
         type="search"
+        maxLength={100}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="Buscar noticias…"

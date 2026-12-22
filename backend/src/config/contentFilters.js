@@ -55,6 +55,15 @@ const LOTTERY_PATTERNS = [
   // solo cuenta si aparece cerca de vocabulario de sorteo.
   /\bprimitiva\b[^.?!]{0,50}\b(sorteo|resultados?|premios?|euros?|bonoloto|gordo)\b/,
   /\b(sorteo|resultados?|premios?|gordo)\b[^.?!]{0,50}\bprimitiva\b/,
+  // Sorteo de Navidad: se colaban titulares como "Uno de los quintos deja
+  // más de 10,5 millones en..." que no nombran la palabra "lotería".
+  // "quinto", "cuarto" y "décimo" son ambiguos a secas (ordinales,
+  // "décimo aniversario"), así que solo cuentan junto a vocabulario de
+  // premio/reparto.
+  /\bel\s+gordo\b/,
+  /\bsorteo\s+(extraordinario\s+)?de\s+(navidad|el\s+nino)\b/,
+  /\b(cuarto|quinto)s?\s+premios?\b/,
+  /\b(cuartos|quintos|decimos?)\b[^.?!]{0,60}\b(millones|premiad[oa]s?|reparte|deja|vendid[oa]s?|agraciad[oa]s?)\b/,
 ];
 
 // Para la categoría "IA y desarrollo": la búsqueda en GNews por términos

@@ -31,7 +31,8 @@ export function ArticleSummary({ text }) {
 
   return (
     <div className="summary-block">
-      <span className="eyebrow">Resumen</span>
+      <h2>Resumen</h2>
+      <p className="section-hint">Generado por IA a partir del texto de la noticia</p>
       {state.paragraphs.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
