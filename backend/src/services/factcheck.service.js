@@ -1,5 +1,6 @@
 import { cached } from "../utils/cache.js";
 import { upstreamError } from "../utils/upstreamError.js";
+import { safeUrl } from "../utils/text.js";
 
 const FACTCHECK_BASE = "https://factchecktools.googleapis.com/v1alpha1/claims:search";
 
@@ -43,7 +44,7 @@ export async function searchClaims(query) {
       claimant: claim.claimant ?? "Desconocido",
       reviews: (claim.claimReview ?? []).map((review) => ({
         publisher: review.publisher?.name ?? "Desconocido",
-        url: review.url,
+        url: safeUrl(review.url),
         rating: review.textualRating,
         reviewDate: review.reviewDate,
       })),

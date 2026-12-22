@@ -9,7 +9,11 @@ import NodeCache from "node-cache";
 // que pide "tecnología" hoy dispara la llamada real; el resto de visitas
 // durante los próximos 30 minutos reciben la respuesta guardada aquí,
 // sin gastar cuota.
-export const cache = new NodeCache({ stdTTL: 1800, checkperiod: 120 });
+//
+// maxKeys: las keys de búsqueda/fact-check/IA dependen de lo que mande el
+// cliente, así que sin tope alguien podría llenar la memoria del servidor
+// con millones de queries distintas.
+export const cache = new NodeCache({ stdTTL: 1800, checkperiod: 120, maxKeys: 2000 });
 
 // Peticiones "en vuelo" por key: si dos requests llegan a la vez con la
 // caché vacía (ej. dos usuarios abriendo "tecnología" en el mismo
@@ -33,7 +37,12 @@ export async function cached(key, ttlSeconds, fetcher) {
   const promise = (async () => {
     try {
       const value = await fetcher();
-      cache.set(key, value, ttlSeconds);
+      try {
+        cache.set(key, value, ttlSeconds);
+      } catch {
+        // ECACHEFULL: caché llena. Se sirve el dato sin guardarlo en vez de
+        // fallar la petición; las entradas caducan solas y liberan hueco.
+      }
       return value;
     } finally {
       pending.delete(key);

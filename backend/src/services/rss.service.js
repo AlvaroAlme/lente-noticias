@@ -1,7 +1,7 @@
 import Parser from "rss-parser";
 import { RSS_FEEDS } from "../config/feeds.js";
 import { cached } from "../utils/cache.js";
-import { normalizeAccents } from "../utils/text.js";
+import { normalizeAccents, safeUrl } from "../utils/text.js";
 
 // "media:content" es una extensión de espacio de nombres (no estándar
 // RSS básico), así que rss-parser necesita que se lo pidamos
@@ -58,8 +58,8 @@ async function fetchAllFeeds() {
           source: feed.source,
           title: (item.title ?? "").replace(/\s+/g, " ").trim(),
           description: truncate(item.contentSnippet ?? item["content:encodedSnippet"] ?? ""),
-          image: item.enclosure?.url ?? item.mediaContent?.[0]?.$?.url ?? null,
-          link: item.link ?? "",
+          image: safeUrl(item.enclosure?.url ?? item.mediaContent?.[0]?.$?.url),
+          link: safeUrl(item.link),
           publishedAt: item.isoDate ?? item.pubDate ?? null,
         }));
       })
@@ -67,7 +67,8 @@ async function fetchAllFeeds() {
 
     return results
       .filter((r) => r.status === "fulfilled")
-      .flatMap((r) => r.value);
+      .flatMap((r) => r.value)
+      .filter((item) => item.link); // sin enlace http(s) válido no se puede abrir
   });
 }
 
