@@ -6,6 +6,10 @@ import { upstreamError } from "../utils/upstreamError.js";
 // los modelos vigentes en https://ai.google.dev/gemini-api/docs/models
 // y cambia la variable de entorno sin tocar código.
 const DEFAULT_MODEL = "gemini-3.6-flash";
+// Respaldo si el principal está saturado, sin cuota, retirado o no
+// responde: la carga y la cuota van por modelo.
+const FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const RETRY_STATUS = [404, 429, 500, 503, 504];
 
 // Se ha observado que, sobre todo en modo de salida JSON estructurada
 // (responseSchema), Gemini a veces genera texto en español SIN tildes
@@ -41,28 +45,37 @@ async function callGemini(prompt, generationConfig) {
   if (!apiKey) {
     throw new Error("Falta GEMINI_API_KEY en las variables de entorno");
   }
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
-
-  // Clave en cabecera, no en la URL: las URLs acaban en logs de proxies y
-  // trazas de error; las cabeceras no.
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    // Sin tope, una llamada colgada dejaría la petición (y su entrada "en
-    // vuelo" de la caché) esperando para siempre. Se observó en pruebas.
-    signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt + SPANISH_SPELLING_REMINDER }] }],
-      ...(generationConfig ? { generationConfig } : {}),
-    }),
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: prompt + SPANISH_SPELLING_REMINDER }] }],
+    ...(generationConfig ? { generationConfig } : {}),
   });
 
-  if (!res.ok) {
-    const body = await res.text();
-    throw upstreamError("Gemini", `HTTP ${res.status}: ${body}`);
+  let res;
+  let failure;
+  for (const model of [process.env.GEMINI_MODEL || DEFAULT_MODEL, FALLBACK_MODEL]) {
+    // Clave en cabecera, no en la URL: las URLs acaban en logs de proxies y
+    // trazas de error; las cabeceras no.
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        // Sin tope, una llamada colgada dejaría la petición (y su entrada "en
+        // vuelo" de la caché) esperando para siempre. Se observó en pruebas.
+        signal: AbortSignal.timeout(20_000),
+        body,
+      });
+      if (res.ok) break;
+      failure = `${model} HTTP ${res.status}: ${await res.text()}`;
+      if (!RETRY_STATUS.includes(res.status)) break;
+    } catch (err) {
+      res = undefined;
+      failure = `${model}: ${err.message}`;
+    }
+    console.warn("[Gemini]", failure);
   }
+
+  if (!res?.ok) throw upstreamError("Gemini", failure);
 
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
