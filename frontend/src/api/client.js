@@ -2,16 +2,16 @@
 // evita repetir la URL base y el manejo de errores en cada componente.
 const API_URL = import.meta.env.VITE_API_URL;
 
+// Cabecera para saltar la página de aviso de localtunnel: solo cuando
+// VITE_API_URL apunta a un túnel *.loca.lt. En producción sobra, y al ser
+// una cabecera no estándar obligaría al navegador a lanzar una petición
+// CORS previa (OPTIONS) antes de cada GET.
+const TUNNEL_HEADERS = /\.loca\.lt(\/|$)/.test(API_URL ?? "") ? { "bypass-tunnel-reminder": "true" } : {};
+
 async function request(path, options) {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
-    headers: {
-      // Salta la página de aviso de localtunnel (solo relevante cuando
-      // VITE_API_URL apunta a un túnel *.loca.lt para compartir en local;
-      // en producción, contra Render, esta cabecera no tiene efecto).
-      "bypass-tunnel-reminder": "true",
-      ...(options?.headers ?? {}),
-    },
+    headers: { ...TUNNEL_HEADERS, ...(options?.headers ?? {}) },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

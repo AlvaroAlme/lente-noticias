@@ -1,6 +1,7 @@
 import { cached } from "../utils/cache.js";
 import { isShoppingContent, isLotteryContent, isAIDevContent } from "../config/contentFilters.js";
 import { upstreamError } from "../utils/upstreamError.js";
+import { safeUrl } from "../utils/text.js";
 
 const GNEWS_BASE = "https://gnews.io/api/v4";
 
@@ -15,20 +16,21 @@ function requireApiKey() {
 // Normalizamos la forma de cada artículo para que el frontend no tenga
 // que saber nada sobre la forma específica de GNews (compartido entre
 // top-headlines y search).
+// Las URLs pasan por safeUrl: un artículo sin enlace http(s) válido no
+// sirve (no se puede abrir el original) y se descarta.
 function normalizeArticles(rawArticles) {
-  return rawArticles.map((a) => ({
-    // Casi todos los artículos de GNews traen "url", pero si alguna vez
-    // faltase (entrada mal formada), usar undefined como key de React
-    // provocaría colisiones/renderizados erróneos en la lista.
-    id: a.url || `${a.title ?? "sin-titulo"}-${a.publishedAt ?? ""}`,
-    title: a.title,
-    description: a.description,
-    content: a.content,
-    url: a.url,
-    image: a.image,
-    publishedAt: a.publishedAt,
-    source: a.source?.name ?? "Desconocido",
-  }));
+  return (rawArticles ?? [])
+    .map((a) => ({
+      id: safeUrl(a.url),
+      title: a.title,
+      description: a.description,
+      content: a.content,
+      url: safeUrl(a.url),
+      image: safeUrl(a.image),
+      publishedAt: a.publishedAt,
+      source: a.source?.name ?? "Desconocido",
+    }))
+    .filter((a) => a.url);
 }
 
 // Trae los titulares de una categoría desde GNews.

@@ -219,14 +219,33 @@ Corre en `http://localhost:5173`.
 4. En "Environment", añade las variables del `.env` (`GNEWS_API_KEY`,
    `FACTCHECK_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`,
    `TWELVEDATA_API_KEY`, y `CORS_ORIGIN` con la URL del frontend una vez
-   desplegado).
+   desplegado). **`CORS_ORIGIN` es obligatoria en producción**: sin ella el
+   servidor no arranca, para no quedar abierto a cualquier web.
 
 **Frontend (Static Site):**
 1. New > Static Site > mismo repo.
 2. Root directory: `frontend`. Build command: `npm install && npm run build`. Publish directory: `dist`.
 3. Variable de entorno `VITE_API_URL` = URL pública del backend en Render.
 
-## 11. Limitaciones conocidas (útil mencionarlas en la defensa)
+## 11. Seguridad
+
+- **Rate limiting** (`express-rate-limit`, en `server.js`): 300 peticiones/15 min
+  por IP en `/api`; 20/15 min por IP en IA y búsqueda; y topes globales
+  diarios (500 llamadas de IA, 40 búsquedas) para que ni muchas IPs juntas
+  agoten las cuotas de Gemini y GNews. CORS no protege esto: solo frena a
+  otros navegadores, no a scripts.
+- **Límites de entrada**: body JSON máx. 32 KB, texto para IA máx. 8.000
+  caracteres, búsqueda máx. 100, titulares máx. 300. La caché tiene un tope
+  de 2.000 entradas.
+- **URLs externas** (RSS, GNews, Fact Check) se filtran a `http(s)` antes de
+  llegar al navegador (`utils/text.js: safeUrl`).
+- **Prompt injection**: el texto de la noticia va entre `<noticia>…</noticia>`
+  con aviso al modelo de que no son instrucciones.
+- **Cabeceras**: `helmet` en el backend; CSP por `<meta>` en el build del
+  frontend (GitHub Pages no permite cabeceras propias), ver `vite.config.js`.
+- La clave de Gemini viaja en la cabecera `x-goog-api-key`, no en la URL.
+
+## 12. Limitaciones conocidas (útil mencionarlas en la defensa)
 
 - **Matching de RSS por palabras clave, no por NLP real**: puede fallar con
   titulares que describen el mismo hecho con vocabulario muy distinto, o

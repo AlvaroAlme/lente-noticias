@@ -9,3 +9,22 @@ export function normalizeAccents(text) {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 }
+
+// Parámetro de query como texto recortado a `max` caracteres. Las keys de
+// caché y las llamadas a APIs externas se construyen con esto, así que un
+// titular de 50.000 caracteres no debe llegar tan lejos.
+export function queryParam(value, max) {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+// URLs que llegan de RSS/GNews/Fact Check se pintan como <a href> e <img
+// src> en el navegador: solo se aceptan http(s), para que un feed nunca
+// pueda colar un "javascript:..." ejecutable al hacer clic.
+export function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}

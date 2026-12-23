@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getTopHeadlines, getLotteryNews, getAIDevNews, searchNews } from "../services/gnews.service.js";
 import { findRelatedCoverage, getFeaturedBySource } from "../services/rss.service.js";
 import { CATEGORIES } from "../config/feeds.js";
+import { queryParam } from "../utils/text.js";
 
 export const newsRouter = Router();
 
@@ -30,11 +31,14 @@ newsRouter.get("/categories", (req, res) => {
 // persona usuaria.
 newsRouter.get("/search", async (req, res, next) => {
   try {
-    const { q } = req.query;
-    if (!q || !String(q).trim()) {
+    const q = String(req.query.q ?? "").trim();
+    if (!q) {
       return res.status(400).json({ error: "Falta el parámetro 'q'" });
     }
-    const articles = await searchNews(String(q));
+    if (q.length > 100) {
+      return res.status(400).json({ error: "La búsqueda no puede superar 100 caracteres" });
+    }
+    const articles = await searchNews(q);
     res.json(articles);
   } catch (err) {
     next(err);
@@ -72,11 +76,11 @@ newsRouter.get("/:category", async (req, res, next) => {
 // (vía RSS) que probablemente traten el mismo tema que ese título.
 newsRouter.get("/compare/coverage", async (req, res, next) => {
   try {
-    const { title } = req.query;
+    const title = queryParam(req.query.title, 300);
     if (!title) {
       return res.status(400).json({ error: "Falta el parámetro 'title'" });
     }
-    const coverage = await findRelatedCoverage(String(title));
+    const coverage = await findRelatedCoverage(title);
     res.json(coverage);
   } catch (err) {
     next(err);
